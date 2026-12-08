@@ -196,22 +196,95 @@
         '&body=' +
         encodeURIComponent(summaryLines);
 
-      if (feedbackBox) {
-        feedbackBox.className = 'dk-form__feedback is-visible is-success';
-        feedbackBox.setAttribute('role', 'status');
-        feedbackBox.innerHTML =
-          '<strong>¡Solicitud lista, ' +
-          nameVal.replace(/[<>&"]/g, '') +
-          '!</strong> Elige cómo enviarla directamente a nuestro equipo para atención inmediata:' +
-          '<div class="dk-feedback-actions">' +
-          '<a class="dk-feedback-btn dk-feedback-btn--wa" href="' +
-          waUrl +
-          '" target="_blank" rel="noopener noreferrer"><i class="fa fa-whatsapp" aria-hidden="true"></i> Enviar por WhatsApp</a>' +
-          '<a class="dk-feedback-btn dk-feedback-btn--mail" href="' +
-          mailUrl +
-          '"><i class="fa fa-envelope" aria-hidden="true"></i> Enviar por Correo</a>' +
-          '</div>';
+      var submitBtn = form.querySelector('button[type="submit"], input[type="submit"]');
+      var originalBtnHtml = submitBtn ? submitBtn.innerHTML : '';
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Enviando...';
       }
+
+      var safeName = nameVal.replace(/[<>&"]/g, '');
+
+      fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: nameVal,
+          email: emailVal,
+          phone: phoneVal,
+          subject: subjectVal,
+          message: messageVal
+        })
+      })
+        .then(function (res) {
+          return res
+            .json()
+            .catch(function () {
+              return { ok: false };
+            })
+            .then(function (data) {
+              return { status: res.status, data: data };
+            });
+        })
+        .then(function (result) {
+          if (result.status >= 200 && result.status < 300 && result.data && result.data.ok) {
+            if (feedbackBox) {
+              feedbackBox.className = 'dk-form__feedback is-visible is-success';
+              feedbackBox.setAttribute('role', 'status');
+              feedbackBox.innerHTML =
+                '<strong>¡Gracias, ' +
+                safeName +
+                '!</strong> ' +
+                (result.data.message || 'Tu mensaje fue enviado correctamente a eventos@danckoproducciones.cl.') +
+                '<div class="dk-feedback-actions">' +
+                '<a class="dk-feedback-btn dk-feedback-btn--wa" href="' +
+                waUrl +
+                '" target="_blank" rel="noopener noreferrer"><i class="fa fa-whatsapp" aria-hidden="true"></i> También escribir por WhatsApp</a>' +
+                '</div>';
+            }
+            form.reset();
+            if (phoneInput) phoneInput.value = '+56';
+          } else if (feedbackBox) {
+            feedbackBox.className = 'dk-form__feedback is-visible is-success';
+            feedbackBox.setAttribute('role', 'status');
+            feedbackBox.innerHTML =
+              '<strong>¡Solicitud lista, ' +
+              safeName +
+              '!</strong> Envía tu consulta directamente por WhatsApp o Correo para atención inmediata:' +
+              '<div class="dk-feedback-actions">' +
+              '<a class="dk-feedback-btn dk-feedback-btn--wa" href="' +
+              waUrl +
+              '" target="_blank" rel="noopener noreferrer"><i class="fa fa-whatsapp" aria-hidden="true"></i> Enviar por WhatsApp</a>' +
+              '<a class="dk-feedback-btn dk-feedback-btn--mail" href="' +
+              mailUrl +
+              '"><i class="fa fa-envelope" aria-hidden="true"></i> Enviar por Correo</a>' +
+              '</div>';
+          }
+        })
+        .catch(function () {
+          if (feedbackBox) {
+            feedbackBox.className = 'dk-form__feedback is-visible is-success';
+            feedbackBox.setAttribute('role', 'status');
+            feedbackBox.innerHTML =
+              '<strong>¡Solicitud lista, ' +
+              safeName +
+              '!</strong> Envía tu consulta directamente por WhatsApp o Correo para atención inmediata:' +
+              '<div class="dk-feedback-actions">' +
+              '<a class="dk-feedback-btn dk-feedback-btn--wa" href="' +
+              waUrl +
+              '" target="_blank" rel="noopener noreferrer"><i class="fa fa-whatsapp" aria-hidden="true"></i> Enviar por WhatsApp</a>' +
+              '<a class="dk-feedback-btn dk-feedback-btn--mail" href="' +
+              mailUrl +
+              '"><i class="fa fa-envelope" aria-hidden="true"></i> Enviar por Correo</a>' +
+              '</div>';
+          }
+        })
+        .finally(function () {
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = originalBtnHtml;
+          }
+        });
     });
   });
 
